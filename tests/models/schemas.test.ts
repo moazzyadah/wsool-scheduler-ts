@@ -4,6 +4,7 @@ import {
   ClientConfigSchema,
   PublishResultSchema,
   MediaAssetSchema,
+  AIOutputSchema,
 } from "../../src/models/schemas";
 
 describe("WebhookPayloadSchema", () => {
@@ -52,5 +53,34 @@ describe("MediaAssetSchema", () => {
       sizeBytes: 1024,
     });
     expect(parsed.mimeType).toBe("image/jpeg");
+  });
+});
+
+describe("AIOutputSchema", () => {
+  it("applies defaults for all fields when given empty input", () => {
+    const parsed = AIOutputSchema.parse({});
+    expect(parsed.facebookCaption).toBe("");
+    expect(parsed.xCaption).toBe("");
+    expect(parsed.hashtags).toEqual([]);
+    expect(parsed.totalTokens).toBe(0);
+  });
+
+  it("preserves provided captions and hashtags", () => {
+    const parsed = AIOutputSchema.parse({
+      facebookCaption: "Hello FB",
+      hashtags: ["a", "b"],
+      totalTokens: 123,
+    });
+    expect(parsed.facebookCaption).toBe("Hello FB");
+    expect(parsed.hashtags).toEqual(["a", "b"]);
+    expect(parsed.totalTokens).toBe(123);
+  });
+});
+
+describe("ClientConfigSchema defaults", () => {
+  it("applies timezone=UTC and enabled=true when omitted", () => {
+    const parsed = ClientConfigSchema.parse({ name: "acme" });
+    expect(parsed.timezone).toBe("UTC");
+    expect(parsed.enabled).toBe(true);
   });
 });
