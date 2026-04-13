@@ -15,3 +15,4 @@ process.env.GOOGLE_SERVICE_ACCOUNT_JSON ??= Buffer.from('{"type":"service_accoun
 process.env.EVOLUTION_API_URL ??= "https://evo.example.com";
 process.env.EVOLUTION_API_KEY ??= "test_evo_key";
 process.env.EVOLUTION_INSTANCE ??= "test_instance";
+process.env.NOTIFY_WHATSAPP_NUMBER ??= "905530983383";

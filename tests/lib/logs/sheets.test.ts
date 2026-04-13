@@ -1,15 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { columnLetter, buildLogRow } from "../../../src/lib/logs/sheets";
-
-describe("columnLetter", () => {
-  it("A for 1, Z for 26, AA for 27, AZ for 52, BA for 53", () => {
-    expect(columnLetter(1)).toBe("A");
-    expect(columnLetter(26)).toBe("Z");
-    expect(columnLetter(27)).toBe("AA");
-    expect(columnLetter(52)).toBe("AZ");
-    expect(columnLetter(53)).toBe("BA");
-  });
-});
+import { buildLogRow } from "../../../src/lib/logs/sheets";
 
 describe("buildLogRow", () => {
   it("contains timestamp + platform URLs for each result", () => {

@@ -62,9 +62,18 @@ export async function optimize(rawText: string, platforms: string[]): Promise<AI
       totalTokens: (resp.usage?.input_tokens ?? 0) + (resp.usage?.output_tokens ?? 0),
     };
     const safe = AIOutputSchema.safeParse(withTokens);
-    if (!safe.success) return emptyOutput();
+    if (!safe.success) {
+      console.warn("AI output schema validation failed", safe.error.issues);
+      return emptyOutput();
+    }
     return safe.data;
-  } catch {
-    return emptyOutput();
+  } catch (err) {
+    // Only swallow Zod/JSON parsing errors — re-throw network/auth failures
+    if (err instanceof SyntaxError) {
+      console.warn("Failed to parse AI response JSON", String(err));
+      return emptyOutput();
+    }
+    // Re-throw API errors and unknown errors so Trigger.dev can retry transient failures
+    throw err;
   }
 }

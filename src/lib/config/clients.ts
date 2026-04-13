@@ -1,6 +1,7 @@
 import { google } from "googleapis";
 import { ClientConfigSchema, type ClientConfig } from "../../models/schemas";
 import { getEnv } from "./env";
+import { parseServiceAccountCredentials } from "./credentials";
 
 const TRUTHY_VALUES = new Set(["true", "1", "yes", "y", "نعم"]);
 
@@ -34,7 +35,7 @@ export function findClient(clients: ClientConfig[], name: string): ClientConfig 
 
 function sheetsClient() {
   const env = getEnv();
-  const credentials = JSON.parse(Buffer.from(env.GOOGLE_SERVICE_ACCOUNT_JSON, "base64").toString("utf-8")) as Record<string, unknown>;
+  const credentials = parseServiceAccountCredentials(env.GOOGLE_SERVICE_ACCOUNT_JSON);
   const auth = new google.auth.GoogleAuth({
     credentials,
     scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],

@@ -63,13 +63,15 @@ export async function publishMetricool(
   scheduledAt: Date | null,
   waiter: { waitSeconds: (s: number) => Promise<void> }
 ): Promise<PublishResult[]> {
+  const now = new Date();
+
   if (!client.metricoolBlogId || !client.metricoolUserId) {
     return [
       {
         platform: "metricool",
         success: false,
         error: "Missing Metricool credentials",
-        timestamp: new Date(),
+        timestamp: now,
       },
     ];
   }
@@ -104,7 +106,7 @@ export async function publishMetricool(
         platform: "metricool",
         success: false,
         error: `Submit failed: ${String(err)}`,
-        timestamp: new Date(),
+        timestamp: now,
       },
     ];
   }
@@ -115,7 +117,7 @@ export async function publishMetricool(
         platform: "metricool",
         success: false,
         error: `Metricool submit HTTP ${submitResp.status}`,
-        timestamp: new Date(),
+        timestamp: now,
       },
     ];
   }
@@ -127,20 +129,20 @@ export async function publishMetricool(
         platform: "metricool",
         success: false,
         error: "No post ID returned",
-        timestamp: new Date(),
+        timestamp: now,
       },
     ];
   }
 
   // Poll until all providers reach terminal state or timeout
-  const urls: Record<string, string> = {};
+  let urls: Record<string, string> = {};
   const errorPlatforms = new Set<string>();
 
   for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
     await waiter.waitSeconds(POLL_INTERVAL_SECONDS);
     try {
       const result = await pollOnce(client.metricoolBlogId, submitData.id, headers);
-      Object.assign(urls, result.urls);
+      urls = { ...urls, ...result.urls };
       result.errorPlatforms.forEach((p) => errorPlatforms.add(p));
       if (!result.pending) break;
     } catch (err) {
@@ -149,7 +151,7 @@ export async function publishMetricool(
           platform: "metricool",
           success: false,
           error: String(err),
-          timestamp: new Date(),
+          timestamp: now,
         },
       ];
     }
@@ -160,13 +162,13 @@ export async function publishMetricool(
   for (const network of networks) {
     const url = urls[network];
     if (url !== undefined) {
-      results.push({ platform: network, success: true, url, timestamp: new Date() });
+      results.push({ platform: network, success: true, url, timestamp: now });
     } else if (errorPlatforms.has(network)) {
       results.push({
         platform: network,
         success: false,
         error: "Metricool provider error",
-        timestamp: new Date(),
+        timestamp: now,
       });
     }
   }
@@ -176,7 +178,7 @@ export async function publishMetricool(
       platform: "metricool",
       success: false,
       error: "Polling timed out",
-      timestamp: new Date(),
+      timestamp: now,
     });
   }
 

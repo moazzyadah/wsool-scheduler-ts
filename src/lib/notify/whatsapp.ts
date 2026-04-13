@@ -2,8 +2,6 @@ import { fetch } from "undici";
 import { getEnv } from "../config/env";
 import type { PublishResult } from "../../models/schemas";
 
-const MOAZ_NUMBER = "905530983383";
-
 export function buildSummaryMessage(input: {
   clientName: string;
   results: PublishResult[];
@@ -28,7 +26,7 @@ export async function notifyWhatsApp(input: { clientName: string; results: Publi
     await fetch(url, {
       method: "POST",
       headers: { apikey: env.EVOLUTION_API_KEY, "content-type": "application/json" },
-      body: JSON.stringify({ number: MOAZ_NUMBER, text: message }),
+      body: JSON.stringify({ number: env.NOTIFY_WHATSAPP_NUMBER, text: message }),
     });
   } catch {
     // Notification failure is non-fatal — never throw from notifier

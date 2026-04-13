@@ -1,17 +1,7 @@
 import { google } from "googleapis";
 import { getEnv } from "../config/env";
+import { parseServiceAccountCredentials } from "../config/credentials";
 import type { PublishResult } from "../../models/schemas";
-
-export function columnLetter(n: number): string {
-  let s = "";
-  let x = n;
-  while (x > 0) {
-    const r = (x - 1) % 26;
-    s = String.fromCharCode(65 + r) + s;
-    x = Math.floor((x - 1) / 26);
-  }
-  return s;
-}
 
 export function buildLogRow(input: {
   clientName: string;
@@ -38,7 +28,7 @@ export function buildLogRow(input: {
 
 function sheetsClient() {
   const env = getEnv();
-  const credentials = JSON.parse(Buffer.from(env.GOOGLE_SERVICE_ACCOUNT_JSON, "base64").toString("utf-8"));
+  const credentials = parseServiceAccountCredentials(env.GOOGLE_SERVICE_ACCOUNT_JSON);
   const auth = new google.auth.GoogleAuth({
     credentials,
     scopes: ["https://www.googleapis.com/auth/spreadsheets"],

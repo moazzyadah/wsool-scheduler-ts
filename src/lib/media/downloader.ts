@@ -1,5 +1,8 @@
 import { fetch } from "undici";
 
+// 500 MB limit — Trigger.dev workers have limited memory
+const MAX_DOWNLOAD_BYTES = 500 * 1024 * 1024;
+
 const DRIVE_PATTERNS: RegExp[] = [
   /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/,
   /drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/,
@@ -47,8 +50,28 @@ export async function downloadMedia(url: string): Promise<DownloadedMedia> {
   if (!response.ok) {
     throw new DownloadError(`HTTP ${response.status} downloading ${downloadUrl}`);
   }
+
+  // Check content-length before buffering to prevent OOM
+  const contentLengthStr = response.headers.get("content-length");
+  if (contentLengthStr) {
+    const contentLength = parseInt(contentLengthStr, 10);
+    if (!Number.isNaN(contentLength) && contentLength > MAX_DOWNLOAD_BYTES) {
+      throw new DownloadError(
+        `File too large: ${contentLength} bytes exceeds ${MAX_DOWNLOAD_BYTES} byte limit`
+      );
+    }
+  }
+
   const ab = await response.arrayBuffer();
   const buffer = Buffer.from(ab);
+
+  // Double-check actual size in case content-length was wrong
+  if (buffer.byteLength > MAX_DOWNLOAD_BYTES) {
+    throw new DownloadError(
+      `File too large: ${buffer.byteLength} bytes exceeds ${MAX_DOWNLOAD_BYTES} byte limit`
+    );
+  }
+
   const contentType = response.headers.get("content-type") ?? "application/octet-stream";
   const disposition = response.headers.get("content-disposition") ?? "";
   const filenameMatch = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
